@@ -15,6 +15,7 @@
 
 module;
 #include "genplus-config.h"
+#include <vdpx/vdpx.hh>
 
 module system;
 
@@ -31,6 +32,8 @@ void MdSystem::onSessionOptionsLoaded(EmuApp &app)
 	config.region_detect = optionRegion;
 	mdInputPortDev[0] = optionInputPort1;
 	mdInputPortDev[1] = optionInputPort2;
+	vdpx::optEnabled = optionVdpx;
+	vdpx::optReads = optionVdpxReads;
 	setupInput(app);
 }
 
@@ -42,6 +45,8 @@ bool MdSystem::resetSessionOptions(EmuApp &app)
 	optionInputPort1.reset();
 	optionInputPort2.reset();
 	optionMultiTap.reset();
+	optionVdpx.reset();
+	optionVdpxReads.reset();
 	onSessionOptionsLoaded(app);
 	return true;
 }
@@ -72,6 +77,8 @@ bool MdSystem::readConfig(ConfigType type, MapIO &io, unsigned key)
 			case CFGKEY_INPUT_PORT_1: return readOptionValue(io, optionInputPort1);
 			case CFGKEY_INPUT_PORT_2: return readOptionValue(io, optionInputPort2);
 			case CFGKEY_MULTITAP: return readOptionValue(io, optionMultiTap);
+			case CFGKEY_VDPX: return readOptionValue(io, optionVdpx);
+			case CFGKEY_VDPX_READS: return readOptionValue(io, optionVdpxReads);
 		}
 	}
 	return false;
@@ -98,6 +105,8 @@ void MdSystem::writeConfig(ConfigType type, FileIO &io)
 		writeOptionValueIfNotDefault(io, optionInputPort1);
 		writeOptionValueIfNotDefault(io, optionInputPort2);
 		writeOptionValueIfNotDefault(io, optionMultiTap);
+		writeOptionValueIfNotDefault(io, optionVdpx);
+		writeOptionValueIfNotDefault(io, optionVdpxReads);
 	}
 }
 

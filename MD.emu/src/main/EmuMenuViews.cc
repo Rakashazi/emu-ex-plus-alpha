@@ -18,6 +18,7 @@
 #include "system.h"
 #include "io_ctrl.h"
 #include "vdp_ctrl.h"
+#include <vdpx/vdpx.hh>
 import system;
 import emuex;
 import imagine;
@@ -51,6 +52,32 @@ class ConsoleOptionView : public TableView, public MainAppHelper
 		{
 			system().optionMultiTap = item.flipBoolValue(*this);
 			system().setupInput(app());
+		}
+	};
+
+	BoolMenuItem vdpxEnable
+	{
+		"MD-VDPX (Expansion Port)", attachParams(),
+		(bool)system().optionVdpx,
+		[this](BoolMenuItem &item, View &, Input::Event e)
+		{
+			system().sessionOptionSet();
+			system().optionVdpx = item.flipBoolValue(*this);
+			vdpx::optEnabled = system().optionVdpx;
+			if(!vdpx::optEnabled)
+				vdpx::reset(); // back to the console's own picture and sound
+		}
+	};
+
+	BoolMenuItem vdpxReads
+	{
+		"MD-VDPX Reads (Off = Write-only Board)", attachParams(),
+		(bool)system().optionVdpxReads,
+		[this](BoolMenuItem &item, View &, Input::Event e)
+		{
+			system().sessionOptionSet();
+			system().optionVdpxReads = item.flipBoolValue(*this);
+			vdpx::optReads = system().optionVdpxReads;
 		}
 	};
 
@@ -171,7 +198,7 @@ class ConsoleOptionView : public TableView, public MainAppHelper
 		app().promptSystemReloadDueToSetOption(attachParams(), e);
 	}
 
-	StaticArrayList<MenuItem*, 5> item;
+	StaticArrayList<MenuItem*, 7> item;
 
 public:
 	ConsoleOptionView(ViewAttachParams attach):
@@ -187,6 +214,8 @@ public:
 			item.emplace_back(&inputPorts);
 			item.emplace_back(&sixButtonPad);
 			item.emplace_back(&multitap);
+			item.emplace_back(&vdpxEnable);
+			item.emplace_back(&vdpxReads);
 		}
 		item.emplace_back(&videoSystem);
 		item.emplace_back(&region);

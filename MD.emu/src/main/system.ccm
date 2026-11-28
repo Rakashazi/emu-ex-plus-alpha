@@ -86,6 +86,7 @@ enum MdConfigKey
 	CFGKEY_MD_REGION = 284, CFGKEY_VIDEO_SYSTEM = 285,
 	CFGKEY_INPUT_PORT_1 = 286, CFGKEY_INPUT_PORT_2 = 287,
 	CFGKEY_MULTITAP = 288, CFGKEY_CHEATS_PATH = 289,
+	CFGKEY_VDPX = 290, CFGKEY_VDPX_READS = 291,
 };
 
 export bool hasBinExtension(std::string_view name) { return endsWithAnyCaseless(name, ".bin"); }
@@ -132,6 +133,11 @@ public:
 	{
 		.isValid = isValidWithMax<2>
 	}> optionVideoSystem;
+	Property<bool, CFGKEY_VDPX> optionVdpx;
+	Property<bool, CFGKEY_VDPX_READS,
+	{
+		.defaultValue = true
+	}> optionVdpxReads;
 	#ifndef NO_SCD
 	FS::PathString cdBiosUSAPath, cdBiosJpnPath, cdBiosEurPath;
 	#endif

@@ -20,6 +20,7 @@ target_sources(mdemu PRIVATE
 	genplus-gx/state.cc
 	genplus-gx/vdp_ctrl.cc
 	genplus-gx/vdp_render.cc
+	vdpx/vdpx.cc
 	genplus-gx/m68k/musashi/m68kcpu.cc
 	genplus-gx/z80/z80.cc
 	genplus-gx/sound/sound.cc

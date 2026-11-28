@@ -24,6 +24,7 @@ module;
 #include "sound.h"
 #include "vdp_ctrl.h"
 #include "vdp_render.h"
+#include <vdpx/vdpx.hh>
 #include "genesis.h"
 #include "genplus-config.h"
 #ifndef NO_SCD
@@ -61,6 +62,7 @@ void MdSystem::runFrame(EmuSystemTaskContext taskCtx, EmuVideo *video, EmuAudio 
 
 	int16 audioBuff[snd.buffer_size * 2];
 	int frames = audio_update(audioBuff);
+	vdpx::mixAudio(audioBuff, frames);
 	if(audio)
 	{
 		audio->writeFrames(audioBuff, frames);
@@ -69,7 +71,7 @@ void MdSystem::runFrame(EmuSystemTaskContext taskCtx, EmuVideo *video, EmuAudio 
 
 void MdSystem::renderFramebuffer(EmuVideo& video)
 {
-	video.startFrameWithAltFormat({}, framebufferRenderFormatPixmap());
+	video.startFrameWithAltFormat({}, vdpx::displayActive() ? vdpxFramebufferPixmap() : framebufferRenderFormatPixmap());
 }
 
 VideoSystem MdSystem::videoSystem() const { return vdp_pal ? VideoSystem::PAL : VideoSystem::NATIVE_NTSC; }
