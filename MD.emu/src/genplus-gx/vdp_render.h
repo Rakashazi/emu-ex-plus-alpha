@@ -62,6 +62,7 @@ void setFramebufferRenderFormat(IG::PixelFormat);
 IG::PixelFormat framebufferRenderFormat();
 IG::MutablePixmapView framebufferPixmap();
 IG::MutablePixmapView framebufferRenderFormatPixmap();
+IG::MutablePixmapView vdpxFramebufferPixmap(); // MD-VDPX picture in the render format
 
 /* Function pointers */
 extern void (*render_bg)(int line, int width);

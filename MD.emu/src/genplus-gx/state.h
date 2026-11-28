@@ -23,11 +23,12 @@
 #ifndef _STATE_H_
 #define _STATE_H_
 
+#include <vdpx/vdpx.hh>
 #ifndef NO_SCD
 #include <scd/scd.h>
-#define STATE_SIZE    0x48100 + sizeof(SegaCD)
+#define STATE_SIZE    (0x48100 + sizeof(SegaCD) + vdpx::maxStateSize)
 #else
-#define STATE_SIZE    0x48100
+#define STATE_SIZE    (0x48100 + vdpx::maxStateSize)
 #endif
 #define STATE_VERSION "GENPLUS-GX 1.5.3"
 

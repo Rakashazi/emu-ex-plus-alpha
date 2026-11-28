@@ -26,6 +26,17 @@
 #ifndef NO_SCD
 #include <scd/scd.h>
 #endif
+#include <vdpx/vdpx.hh>
+
+/* MD-VDPX in the /FDC window ($A12000-$A120FF), only when no Mega CD is attached */
+static bool vdpx_mapped(void)
+{
+  #ifndef NO_SCD
+  if (sCD.isActive)
+    return false;
+  #endif
+  return vdpx::optEnabled;
+}
 
 /*--------------------------------------------------------------------------*/
 /* Unused area (return open bus data, i.e prefetched instruction word)      */
@@ -276,9 +287,18 @@ unsigned int ctrl_io_read_byte(unsigned int address)
       return m68k_read_bus_8(address);
     }
 
+    case 0x20:  /* MEGA-CD / MD-VDPX */
+    {
+      if (vdpx_mapped() && vdpx::optReads)
+      {
+        unsigned int data = vdpx::read16((address >> 1) & 7, mm68k.cycleCount);
+        return (address & 1) ? (data & 0xFF) : (data >> 8);
+      }
+      return m68k_read_bus_8(address);
+    }
+
     case 0x10:  /* MEMORY MODE */
     case 0x12:  /* RESET */
-    case 0x20:  /* MEGA-CD */
     case 0x40:  /* TMSS */
     case 0x44:  /* RADICA */
     case 0x50:  /* SVP REGISTERS */
@@ -345,9 +365,17 @@ unsigned int ctrl_io_read_word(unsigned int address)
     }
 	#endif
 
+    case 0x20:  /* MEGA-CD / MD-VDPX */
+    {
+      if (vdpx_mapped() && vdpx::optReads)
+      {
+        return vdpx::read16((address >> 1) & 7, mm68k.cycleCount);
+      }
+      return m68k_read_bus_16(address);
+    }
+
     case 0x10:  /* MEMORY MODE */
     case 0x12:  /* RESET */
-    case 0x20:  /* MEGA-CD */
     case 0x40:  /* TMSS */
     case 0x41:  /* OS ROM */
     case 0x44:  /* RADICA */
@@ -417,8 +445,19 @@ void ctrl_io_write_byte(unsigned int address, unsigned int data)
       return;
     }
 
+    case 0x20:  /* MEGA-CD / MD-VDPX */
+    {
+      if (vdpx_mapped())
+      {
+        /* the 68000 puts the byte on both halves of the data bus and the board has no /UDS or /LDS */
+        vdpx::write16((address >> 1) & 7, (data & 0xFF) * 0x101, mm68k.cycleCount);
+        return;
+      }
+      m68k_unused_8_w(address, data);
+      return;
+    }
+
     case 0x10:  /* MEMORY MODE */
-    case 0x20:  /* MEGA-CD */
     case 0x40:  /* TMSS */
     case 0x44:  /* RADICA */
     case 0x50:  /* SVP REGISTERS */
@@ -494,8 +533,18 @@ void ctrl_io_write_word(unsigned int address, unsigned int data)
     }
 	#endif
 
+    case 0x20:  /* MEGA-CD / MD-VDPX */
+    {
+      if (vdpx_mapped())
+      {
+        vdpx::write16((address >> 1) & 7, data, mm68k.cycleCount);
+        return;
+      }
+      m68k_unused_16_w(address, data);
+      return;
+    }
+
     case 0x10:  /* MEMORY MODE */
-    case 0x20:  /* MEGA-CD */
     case 0x41:  /* OS ROM */
     case 0x44:  /* RADICA */
     {

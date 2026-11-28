@@ -294,6 +294,12 @@ void state_load(const unsigned char *buffer)
 	}
 	#endif
 
+	// MD-VDPX block (optional, only present if the VDPX was in use)
+	if(bufferptr < outbytes)
+	{
+		bufferptr += vdpx::loadState(&state[bufferptr], outbytes - bufferptr);
+	}
+
 	if(bufferptr != outbytes)
 	{
 		system_reset();
@@ -398,6 +404,12 @@ int state_save(unsigned char *buffer, bool uncompressed)
 		bufferptr += scd_saveState(&state[bufferptr]);
 	}
 	#endif
+
+	// MD-VDPX block, only when in use so other states stay compatible with stock MD.emu
+	if(vdpx::displayActive())
+	{
+		bufferptr += vdpx::saveState(&state[bufferptr]);
+	}
 
 	int32 outbytes32;
   if(uncompressed)

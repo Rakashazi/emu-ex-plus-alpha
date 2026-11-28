@@ -22,6 +22,7 @@
  ****************************************************************************************/
 
 #include "shared.h"
+#include <vdpx/vdpx.hh>
 #include "vdp_render.h"
 
 #ifdef NGC
@@ -3810,4 +3811,41 @@ IG::PixelFormat framebufferRenderFormat()
 {
 	IG::assume(isValidPixelFormat(fbRenderFormat));
 	return fbRenderFormat;
+}
+
+/* MD-VDPX: RGB555 lines -> render format */
+static Pixel vdpxFrameBuffer[vdpx::width * vdpx::height];
+static Pixel vdpxLut[0x8000];
+static IG::PixelFormat vdpxLutFormat;
+static bool vdpxLutValid;
+
+IG::MutablePixmapView vdpxFramebufferPixmap()
+{
+	if(!vdpxLutValid || vdpxLutFormat != fbRenderFormat)
+	{
+		for(int c = 0; c < 0x8000; c++)
+		{
+			int r = (c >> 10) & 31, g = (c >> 5) & 31, b = c & 31;
+			if constexpr(RENDER_BPP == 32)
+			{
+				/* same expansion as the board: c8 = {c5, c5[4:2]} */
+				auto desc = fbRenderFormat == IG::PixelFmtBGRA8888 ? IG::PixelDescBGRA8888Native : IG::PixelDescRGBA8888Native;
+				vdpxLut[c] = desc.build((r << 3) | (r >> 2), (g << 3) | (g >> 2), (b << 3) | (b >> 2), 0);
+			}
+			else
+			{
+				vdpxLut[c] = IG::PixelDescRGB565.build(r, (g << 1) | (g >> 4), b, 0);
+			}
+		}
+		vdpxLutFormat = fbRenderFormat;
+		vdpxLutValid = true;
+	}
+	Pixel *dst = vdpxFrameBuffer;
+	for(int y = 0; y < vdpx::height; y++)
+	{
+		const uint16_t *src = vdpx::line(y);
+		for(int x = 0; x < vdpx::width; x++)
+			*dst++ = vdpxLut[src[x]];
+	}
+	return {{{vdpx::width, vdpx::height}, fbRenderFormat}, vdpxFrameBuffer};
 }

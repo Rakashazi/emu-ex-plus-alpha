@@ -22,6 +22,7 @@
  ****************************************************************************************/
 
 #include "shared.h"
+#include <vdpx/vdpx.hh>
 #include "vdp_render.h"
 #include "Fir_Resampler.h"
 #include "eq.h"
@@ -309,6 +310,7 @@ int audio_update(int16 *sb)
  ****************************************************************/
 void system_init(void)
 {
+  vdpx::powerOn();
   gen_init();
   io_init();
   vdp_init();
@@ -383,6 +385,14 @@ static void system_frame_md(EmuEx::EmuSystemTaskContext taskCtx, EmuEx::EmuVideo
 
   /* reload V Counter */
   v_counter = lines_per_frame - 1;
+
+  /* MD-VDPX: its frame is locked to the MD frame */
+  bool vdpxOn = vdpx::displayActive();
+  if (vdpxOn)
+  {
+    vdpx::setFrameTiming(lines_per_frame, vdp_pal ? 53203424 : 53693175);
+    vdpx::lineStart(v_counter, !do_skip);
+  }
 
   /* reset VDP FIFO */
   fifo_write_cnt = 0;
@@ -505,6 +515,7 @@ static void system_frame_md(EmuEx::EmuSystemTaskContext taskCtx, EmuEx::EmuVideo
   {
     /* update V Counter */
     v_counter = line;
+    if (vdpxOn) vdpx::lineStart(line, !do_skip);
 
     /* update 6-Buttons & Lightguns */
     input_refresh();
@@ -568,13 +579,14 @@ static void system_frame_md(EmuEx::EmuSystemTaskContext taskCtx, EmuEx::EmuVideo
   }
   while (++line < bitmap.viewport.h);
 
-  if(emuVideo)
+  if(emuVideo && !vdpxOn)
   {
   	emuVideo->startFrameWithAltFormat(taskCtx, pixmap);
   }
 
   /* end of active display */
   v_counter = line;
+  if (vdpxOn) vdpx::lineStart(line, !do_skip);
 
   /* set VBLANK flag */
   status |= 0x08;
@@ -690,6 +702,7 @@ static void system_frame_md(EmuEx::EmuSystemTaskContext taskCtx, EmuEx::EmuVideo
   {
     /* update V Counter */
     v_counter = line;
+    if (vdpxOn) vdpx::lineStart(line, !do_skip);
 
     /* update 6-Buttons & Lightguns */
     input_refresh();
@@ -749,6 +762,13 @@ static void system_frame_md(EmuEx::EmuSystemTaskContext taskCtx, EmuEx::EmuVideo
     mcycles_vdp += MCYCLES_PER_LINE;
   }
   while (++line < (lines_per_frame - 1));
+
+  /* MD-VDPX: finish the APU frame and show its picture (the board's HDMI output) */
+  vdpx::endFrame(mcycles_vdp);
+  if(emuVideo && vdpxOn)
+  {
+  	emuVideo->startFrameWithAltFormat(taskCtx, vdpxFramebufferPixmap());
+  }
 
   /* adjust 68k & Z80 cycle count for next frame */
   mm68k.cycleCount -= mcycles_vdp;

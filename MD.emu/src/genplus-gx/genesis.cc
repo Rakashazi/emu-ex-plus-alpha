@@ -22,6 +22,7 @@
  ****************************************************************************************/
 
 #include "shared.h"
+#include <vdpx/vdpx.hh>
 #include "InstructionCycleTable.hh"
 
 uint8 tmss[4];            /* TMSS security register */
@@ -176,6 +177,9 @@ void gen_init(void)
 
 void gen_reset(int hard_reset)
 {
+  /* MD-VDPX: FRES resets the board logic, its memories are kept */
+  vdpx::reset();
+
   /* System Reset */
   if (hard_reset)
   {
